@@ -11,47 +11,30 @@ class TextCleaner:
     def __init__(self, text):
         self.text = text
 
-    # 1. Convert text into lowercase
     def lower_case(self):
-        print("\n--- 1. Lowercase Conversion ---")
         self.text = self.text.lower()
-        print("Lowercase conversion completed.")
 
-    # 2. Remove extra white spaces
     def remove_extra_spaces(self):
-        print("\n--- 2. Removing Extra Spaces ---")
         self.text = re.sub(r"\s+", " ", self.text).strip()
         print("Extra spaces removed.")
 
-    # 3. Remove special characters
     def remove_special_characters(self):
-        print("\n--- 3. Removing Special Characters ---")
         self.text = re.sub(r"[^a-zA-Z0-9\s]", "", self.text)
         print("Special characters removed.")
 
-    # 4. Remove URLs
     def remove_urls(self):
-        print("\n--- 4. Removing URLs ---")
         self.text = re.sub(
             r"https?://\S+|www\.\S+",
             "",
             self.text,
             flags=re.IGNORECASE
         )
-        print("URLs removed.")
 
-    # 5. Remove HTML tags
     def remove_html_tags(self):
-        print("\n--- 5. Removing HTML Tags ---")
         self.text = re.sub(r"<[^>]*>", "", self.text)
         print("HTML tags removed.")
 
-    # 6. Remove duplicate sentences
     def remove_duplicate_sentences(self):
-        print("\n--- 6. Removing Duplicate Sentences ---")
-
-        # Split at sentence-ending punctuation followed by whitespace,
-        # and also at line breaks in text documents.
         sentences = re.split(
             r"(?<=[.!?])\s+|\r?\n+",
             self.text.strip()
@@ -66,8 +49,6 @@ class TextCleaner:
             if not sentence:
                 continue
 
-            # Normalize only for comparison:
-            # ignore case, repeated whitespace and ending punctuation.
             normalized = re.sub(r"\s+", " ", sentence).casefold()
             normalized = re.sub(r"[.!?]+$", "", normalized).strip()
 
@@ -78,31 +59,93 @@ class TextCleaner:
         self.text = " ".join(unique_sentences)
         print("Duplicate sentences removed.")
 
-    # 7. Remove emojis
     def remove_emojis(self):
         print("\n--- 7. Removing Emojis ---")
         self.text = emoji.replace_emoji(self.text, replace="")
         print("Emojis removed.")
 
-    # 8. Expand contractions
     def expand_contractions(self):
         print("\n--- 8. Expanding Contractions ---")
         self.text = contractions.fix(self.text)
         print("Contractions expanded.")
 
-    # 9. Correct spelling mistakes
     def correct_words(self):
         print("\n--- 9. Correcting Spelling Mistakes ---")
         self.text = str(TextBlob(self.text).correct())
         print("Spelling correction completed.")
 
-    # Display the current document text
-    def display_text(self):
-        print("\n========== CURRENT DOCUMENT TEXT ==========")
-        print(self.text)
-        print("===========================================")
+    def lemmatize(self):
 
-    # Ask the user whether to perform a selected method
+        print("\n--- 11. Lemmatization ---")
+        choice = self.choose_method(("NLTK", "spaCy"))
+
+        if choice == 1:
+            from nltk.stem import WordNetLemmatizer
+
+            tokens = self.text.split()
+            lemmatizer = WordNetLemmatizer()
+            self.text = " ".join(
+                lemmatizer.lemmatize(token, pos="v") for token in tokens
+            )
+
+        else:
+            import spacy
+
+            nlp = spacy.load("en_core_web_sm")
+            tokens = nlp(self.text.lower())
+            self.text = " ".join(token.lemma_ for token in tokens)
+
+        print("Lemmatization completed.")
+
+    # Tokenize and stem using the selected stemmer
+    def stem(self):
+
+        print("\n--- 12. Stemming ---")
+        choice = self.choose_method(
+            ("PorterStemmer", "SnowballStemmer", "LancasterStemmer")
+        )
+
+        from nltk.stem import PorterStemmer, SnowballStemmer, LancasterStemmer
+
+        if choice == 1:
+            stemmer = PorterStemmer()
+        elif choice == 2:
+            stemmer = SnowballStemmer("english")
+        else:
+            stemmer = LancasterStemmer()
+
+        tokens = self.text.split()
+        self.text = " ".join(stemmer.stem(token) for token in tokens)
+        print("Stemming completed.")
+
+    # Ask the user to select a method from a submenu
+    def choose_method(self, options):
+
+        for number, option in enumerate(options, start=1):
+            print(f"{number}. {option}")
+
+        choices = {str(number): number for number in range(1, len(options) + 1)}
+
+        while True:
+            choice = input(f"\nEnter your choice (1-{len(options)}): ").strip()
+
+            if choice in choices:
+                return choices[choice]
+
+            print(f"Invalid choice! Please select between 1 and {len(options)}.")
+
+    def lemmatize_or_stem(self):
+
+        choice = self.choose_method(("Lemmatization", "Stemming"))
+
+        if choice == 1:
+            self.lemmatize()
+        else:
+            self.stem()
+
+    def display_text(self):
+        print(self.text)
+
     def ask_user(self, heading, method):
 
         while True:
@@ -123,32 +166,28 @@ class TextCleaner:
             else:
                 print("Invalid input! Please enter yes or no.")
 
-    # Option 10: perform all nine methods, asking Yes/No for each
     def perform_all_methods(self):
 
-        # This order protects URLs and HTML before special-character
-        # removal, expands contractions before punctuation removal,
-        # and removes duplicate sentences before punctuation is removed.
         all_steps = [
-            ("Removing URLs", self.remove_urls),
             ("Removing HTML Tags", self.remove_html_tags),
-            ("Removing Emojis", self.remove_emojis),
-            ("Expanding Contractions", self.expand_contractions),
+            ("Removing URLs", self.remove_urls),
             ("Lowercase Conversion", self.lower_case),
-            ("Removing Duplicate Sentences",
-             self.remove_duplicate_sentences),
+            ("Expanding Contractions", self.expand_contractions),
+            ("Removing Emojis", self.remove_emojis),
+            ("Correcting Spelling Mistakes", self.correct_words),
             ("Removing Special Characters",
              self.remove_special_characters),
             ("Removing Extra Spaces", self.remove_extra_spaces),
-            ("Correcting Spelling Mistakes", self.correct_words)
+            ("Removing Duplicate Sentences",
+             self.remove_duplicate_sentences),
+            ("Tokenization and Lemmatization/Stemming",
+             self.lemmatize_or_stem)
         ]
 
-        print("\n========== ALL CLEANING METHODS ==========")
 
         for heading, method in all_steps:
             self.ask_user(heading, method)
 
-        print("\n========== ALL METHODS COMPLETED ==========")
         self.display_text()
 
 
@@ -170,7 +209,6 @@ class TextCleaner:
         }
 
         while True:
-            print("\n========== TEXT CLEANING APPLICATION ==========")
             print("1. Lowercase Conversion")
             print("2. Remove Extra Spaces")
             print("3. Remove Special Characters")
@@ -181,13 +219,14 @@ class TextCleaner:
             print("8. Expand Contractions")
             print("9. Correct Spelling Mistakes")
             print("10. Perform All Cleaning Methods")
-            print("11. Exit")
-            print("================================================")
+            print("11. Lemmatization")
+            print("12. Stemming")
+            print("13. Exit")
 
-            choice = input("\nEnter your choice (1-11): ").strip()
+            choice = input("\nEnter your choice (1-13): ").strip()
 
             if not choice.isdigit():
-                print("Invalid input! Enter a number from 1 to 11.")
+                print("Invalid input! Enter a number from 1 to 13.")
                 continue
 
             choice = int(choice)
@@ -200,6 +239,14 @@ class TextCleaner:
                 self.perform_all_methods()
 
             elif choice == 11:
+                self.lemmatize()
+                self.display_text()
+
+            elif choice == 12:
+                self.stem()
+                self.display_text()
+
+            elif choice == 13:
                 print("\nExiting Text Cleaning Application...")
                 print("Final document text:")
                 self.display_text()
@@ -207,12 +254,10 @@ class TextCleaner:
                 break
 
             else:
-                print("Invalid choice! Please select between 1 and 11.")
+                print("Invalid choice! Please select between 1 and 13.")
 
 
 if __name__ == "__main__":
-
-    print("========== TEXT CLEANING APPLICATION ==========")
 
     try:
         tloader = TextLoader("note.txt", encoding="utf-8")
