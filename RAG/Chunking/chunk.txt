@@ -22,6 +22,8 @@ Chunking Techniques
 
 1)Fixed size chunking
 
+Fixed size chunking is where the chunk is split into fixed size
+
 context = Stemming is a NLP technique that reduces the words to its root form by removing prefixes or suffixes.
 
 chunk_size = 20
@@ -40,6 +42,8 @@ Drawback in fixed size chunking
 
 2) Sliding Window(chunk overlap) chunking
 
+Sliding Window chunking is where there is a overlap between each chunk so the it connects the previous chunks and makes meaning.
+
 context = It converts or splits the document into small parts(chunks). Why it is required and can we take the entire context?No,if we take entire context(document), during reterival we won't be getting relevant chunks.
 
 chunk_size = 100
@@ -50,5 +54,3 @@ if chunk_size= 100, overlap should be 20 - 25
 chunk_size = 50
 overlap = 10 or 12
 
-
-5) Recursive Chunking
